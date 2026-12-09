@@ -116,7 +116,7 @@ windows-efi-installer Pipeline generates for each PipelineRun new source DataVol
 
 #### Obtaining a download URL in an automated way
 
-The script [`getisourl.py`](https://github.com/kubevirt/kubevirt-tekton-tasks/blob/main/release/pipelines/windows-efi-installer/getisourl.py) can be used to automatically obtain a Windows 11 ISO download URL.
+The script [`getisourl.py`](https://github.com/kubevirt/kubevirt-tekton-tasks/blob/main/release/pipelines/windows-efi-installer/getisourl.py) can be used to automatically obtain an ISO download URL.
 
 The prerequisites are:
 
@@ -124,12 +124,21 @@ The prerequisites are:
 - chromedriver
 - chromium
 
-Run it as follows to initialize a WIN_URL variable.
+Run it as follows to initialize a WIN_IMAGE_DOWNLOAD_URL variable.
 
 ```bash
-# Real URL can look differently
+# Windows 11 (default). Real URL can look differently
 WIN_IMAGE_DOWNLOAD_URL=$(./getisourl.py)
+
+# Windows Server 2022
+WIN_IMAGE_DOWNLOAD_URL=$(./getisourl.py server2022)
 ```
+
+There is no regular software download page for Windows Server 2022. For `server2022` the script instead uses the Microsoft Evaluation Center page ([download-windows-server-2022](https://www.microsoft.com/en-us/evalcenter/download-windows-server-2022)), so the obtained ISO is a **Windows Server 2022 Evaluation** image (Standard and Datacenter editions, Server Core and Desktop Experience). Note the following about Evaluation images:
+
+- The evaluation period is limited (180 days) and the image must be activated online.
+- Using the image beyond evaluation requires a valid Windows Server license.
+- The script resolves the `fwlink` found on the Evaluation Center page to the final `software-static.download.prss.microsoft.com` URL before printing it.
 
 ### Common Errors
 - The Pipeline hangs at the `import-win-iso` / `modify-windows-iso-file` task and never provisions the ISO PVC. This happens when the cluster's default `StorageClass` does not support `volumeMode: Filesystem` (for example it only advertises `Block`). The `import-win-iso` task imports the Windows ISO into a DataVolume that requires `volumeMode: Filesystem`, so CDI never binds a PVC and reports `ErrClaimNotValid: no matching accessMode specified in StorageProfile <name>`. Fix it by either setting a Filesystem-capable `StorageClass` as the cluster default, or adding a `Filesystem` `claimPropertySet` to the default `StorageProfile`. See [Verify storage support](#verify-storage-support) to check this before running the Pipeline.
